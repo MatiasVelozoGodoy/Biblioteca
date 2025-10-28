@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Registrar Devolución</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+  <h1>Registrar devolución</h1>
+
+  <div id="step1">
+    <label>ID del Préstamo:</label>
+    <input type="text" id="idPrestamo" required />
+    <button onclick="buscarPrestamo()">Buscar préstamo</button>
+    <p id="resultadoPrestamo"></p>
+  </div>
+
+  <div id="step2" style="display: none;">
+    <label>¿El libro está en buen estado?</label>
+    <select id="buenEstado" onchange="toggleMulta()">
+      <option value="si">Sí</option>
+      <option value="no">No</option>
+    </select>
+
+    <div id="multaFields" style="display: none;">
+      <label>Motivo:</label>
+      <input type="text" id="motivo" />
+      <label>Monto de la multa:</label>
+      <input type="number" id="monto" />
+    </div>
+
+    <button onclick="registrarDevolucion()">Registrar devolución</button>
+    <p id="resultadoFinal"></p>
+  </div>
+
+  <script>
+    let prestamoEncontrado = null;
+
+    async function buscarPrestamo() {
+      const idPrestamo = document.getElementById('idPrestamo').value.trim();
+      const resultado = document.getElementById('resultadoPrestamo');
+      const step2 = document.getElementById('step2');
+
+      if (!idPrestamo) {
+        resultado.innerText = "Por favor, ingresa un ID de préstamo.";
+        step2.style.display = 'none';
+        return;
+      }
+
+      const res = await fetch('/devoluciones/buscar-prestamo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idPrestamo })
+      });
+
+      const data = await res.json();
+      console.log("Respuesta del servidor:", data);
+
+      if (data.encontrado === true && data.prestamo?.state === true) {
+        prestamoEncontrado = data.prestamo;
+        resultado.innerText = "Préstamo encontrado.";
+        step2.style.display = 'block';
+        return;
+      }
+
+      if (data.encontrado === true && data.prestamo?.state === false) {
+        resultado.innerText = "El libro ya fue devuelto.";
+        step2.style.display = 'none';
+        return;
+      }
+
+      resultado.innerText = "Préstamo no encontrado.";
+      step2.style.display = 'none';
+    }
+
+    function toggleMulta() {
+      const buenEstado = document.getElementById('buenEstado').value;
+      const multaFields = document.getElementById('multaFields');
+      const boton = document.querySelector("button[onclick='registrarDevolucion()']");
+
+      if (buenEstado === 'no') {
+        multaFields.style.display = 'block';
+        boton.textContent = 'Registrar devolución y multa';
+      } else {
+        multaFields.style.display = 'none';
+        boton.textContent = 'Registrar devolución';
+      }
+    }
+
+
+    async function registrarDevolucion() {
+      const buenEstado = document.getElementById('buenEstado').value;
+      const datos = {
+        idPrestamo: document.getElementById('idPrestamo').value,
+        buenEstado
+      };
+
+      if (buenEstado === 'no') {
+        datos.motivo = document.getElementById('motivo').value;
+        datos.monto = Number(document.getElementById('monto').value);
+      }
+
+      const res = await fetch('/devoluciones/registrar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(datos)
+      });
+
+      const mensaje = await res.text();
+      document.getElementById('resultadoFinal').innerText = mensaje;
+    }
+  </script>
+
+
+  <p><a href="index.html">⬅ Volver al menú</a></p>
+</body>
+
+</html>

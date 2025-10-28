@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Registrar Usuario</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <h1>Registrar nuevo usuario</h1>
+  <form id="formUsuario">
+    <label>Nombre:</label>
+    <input type="text" name="nombre" required />
+
+    <label>Apellido:</label>
+    <input type="text" name="apellido" required />
+
+    <label>Edad:</label>
+    <input type="number" name="edad" required />
+
+    <button type="submit">Registrar</button>
+  </form>
+  <p id="resultado"></p>
+  <script>
+    const form = document.getElementById('formUsuario');
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const datos = Object.fromEntries(new FormData(form));
+      const res = await fetch('/usuarios/registrar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(datos)
+      });
+      document.getElementById('resultado').innerText = await res.text();
+      form.reset();
+    });
+  </script>
+  <p><a href="index.html">⬅ Volver al menú</a></p>
+</body>
+
+</html>
